@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Little League Tracker</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+  min-height: 100vh;
+  padding: 12px;
+  color: #1f2937;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.container { max-width: 900px; margin: 0 auto; }
+.screen { display: none; }
+.screen.active { display: block; }
+.card {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+h1 {
+  color: white;
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 28px;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+h2 {
+  font-size: 20px;
+  margin-bottom: 16px;
+  color: #1f2937;
+}
+.btn {
+  background: white;
+  border: 2px solid #3b82f6;
+  color: #3b82f6;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  margin-bottom: 12px;
+  transition: all 0.2s;
+  text-align: center;
+}
+.btn:active {
+  transform: scale(0.97);
+  background: #3b82f6;
+  color: white;
+}
+.btn-primary {
+  background: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+}
+.btn-primary:active {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+.btn-success {
+  background: #10b981;
+  color: white;
+  border-color: #10b981;
+}
+.btn-success:active {
+  background: #059669;
+}
+.btn-danger {
+  background: #ef4444;
+  color: white;
+  border-color: #ef4444;
+}
+.btn-danger:active {
+  background: #dc2626;
+}
+.btn-small {
+  padding: 8px 16px;
+  font-size: 14px;
+  width: auto;
+  display: inline-block;
+  margin: 4px;
+}
+input, select {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 16px;
+  align-items: center;
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: white;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.team-score {
+  text-align: center;
+}
+.team-name {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.score {
+  font-size: 36px;
+  font-weight: 700;
+}
+.inning-info {
+  text-align: center;
+  padding: 0 12px;
+}
+.inning-text {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.inning-num {
+  font-size: 24px;
+  font-weight: 700;
+}
+.outs-display {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.out-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.3);
+  border: 2px solid white;
+}
+.out-dot.active {
+  background: white;
+}
+.diamond-container {
+  width: 280px;
+  height: 280px;
+  margin: 20px auto;
+  position: relative;
+  background: linear-gradient(135deg, #86efac 0%, #4ade80 100%);
+  border-radius: 12px;
+  padding: 30px;
+}
+.diamond {
+  width: 220px;
+  height: 220px;
+  position: relative;
+}
+.infield {
+  position: absolute;
+  width: 156px;
+  height: 156px;
+  background: #d4a574;
+  transform: rotate(45deg);
+  top: 32px;
+  left: 32px;
+  border: 2px solid #b8935f;
+}
+.base {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  background: white;
+  border: 2px solid #374151;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #374151;
+  transform: rotate(45deg);
+  z-index: 10;
+  transition: all 0.3s;
+}
+.base.occupied {
+  background: #fbbf24;
+  border-color: #f59e0b;
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.8);
+  animation: pulse 0.6s ease-in-out;
+}
+.base-1 { top: 94px; right: 0; }
+.base-2 { top: 0; right: 94px; }
+.base-3 { top: 94px; left: 0; }
+.home-plate {
+  bottom: 0;
+  right: 94px;
+  width: 28px;
+  height: 28px;
+  background: white;
+  border: 2px solid #374151;
+  clip-path: polygon(50% 0%, 100% 35%, 100% 100%, 0% 100%, 0% 35%);
+  transform: rotate(0deg);
+}
+.runner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  background: white;
+  border: 2px solid #e5e7eb;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 700;
+  color: #ef4444;
+  z-index: 20;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  position: relative;
+}
+.runner::before,
+.runner::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 12px;
+  border: 1.5px solid #ef4444;
+  border-radius: 50%;
+}
+.runner::before {
+  transform: rotate(-20deg);
+  top: 3px;
+  left: 2px;
+  border-right: none;
+  border-left: none;
+}
+.runner::after {
+  transform: rotate(20deg);
+  top: 3px;
+  right: 2px;
+  border-right: none;
+  border-left: none;
+}
+.runner.running {
+  animation: run-bases 1s ease-in-out forwards;
+}
+@keyframes pulse {
+  0%, 100% { transform: rotate(45deg) scale(1); }
+  50% { transform: rotate(45deg) scale(1.15); }
+}
+@keyframes run-bases {
+  0% { opacity: 1; }
+  100% { opacity: 1; }
+}
+.player-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+.player-item {
+  padding: 12px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.player-item:active {
+  background: #f3f4f6;
+  transform: scale(0.98);
+}
+.player-item.selected {
+  background: #dbeafe;
+  border-color: #3b82f6;
+}
+.player-item.current-batter {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  font-weight: 600;
+}
+.outcome-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.outcome-btn {
+  padding: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.stat-card {
+  background: #f9fafb;
+  padding: 12px;
+  border-radius: 8px;
+  text-align: center;
+}
+.stat-label {
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1f2937;
+}
+.roster-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+.celebration {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 80px;
+  animation: celebrate 0.6s ease-out;
+  pointer-events: none;
+  z-index: 1000;
+}
+@keyframes celebrate {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+.runs-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+.modal-content {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 400px;
+  width: 90%;
+}
+.runner-confirm {
+  padding: 12px;
+  background: #f3f4f6;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="setup-screen" class="screen active">
+    <h1>⚾ Little League Tracker</h1>
+    <div class="card">
+      <h2>Team names</h2>
+      <input type="text" id="home-team-name" placeholder="Home team name">
+      <input type="text" id="away-team-name" placeholder="Away team name">
+    </div>
+    <div class="card">
+      <h2>Home team roster</h2>
+      <input type="text" id="home-player-input" placeholder="Player name">
+      <button class="btn btn-primary" onclick="addPlayer('home')">Add player</button>
+      <div id="home-roster-list"></div>
+    </div>
+    <div class="card">
+      <h2>Away team roster</h2>
+      <input type="text" id="away-player-input" placeholder="Player name">
+      <button class="btn btn-primary" onclick="addPlayer('away')">Add player</button>
+      <div id="away-roster-list"></div>
+    </div>
+    <button class="btn btn-success" onclick="startGame()">Start game</button>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <h1>⚾ Little League Tracker</h1>
+    <div class="scoreboard">
+      <div class="team-score">
+        <div class="team-name" id="home-name">Home</div>
+        <div class="score" id="home-score">0</div>
+      </div>
+      <div class="inning-info">
+        <div class="inning-text">Inning</div>
+        <div class="inning-num" id="inning-display">1</div>
+        <div class="outs-display">
+          <div class="out-dot" id="out-1"></div>
+          <div class="out-dot" id="out-2"></div>
+          <div class="out-dot" id="out-3"></div>
+        </div>
+      </div>
+      <div class="team-score">
+        <div class="team-name" id="away-name">Away</div>
+        <div class="score" id="away-score">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bases</h2>
+      <div class="diamond-container">
+        <div class="diamond" id="diamond">
+          <div class="infield"></div>
+          <div class="base base-1" id="base-1"></div>
+          <div class="base base-2" id="base-2"></div>
+          <div class="base base-3" id="base-3"></div>
+          <div class="base home-plate" id="home-plate"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Current batter</h2>
+      <div class="player-list" id="batter-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Record play</h2>
+      <div class="outcome-grid">
+        <button class="btn outcome-btn btn-success" onclick="recordPlay('single')">Single</button>
+        <button class="btn outcome-btn btn-success" onclick="recordPlay('double')">Double</button>
+        <button class="btn outcome-btn btn-success" onclick="recordPlay('triple')">Triple</button>
+        <button class="btn outcome-btn btn-success" onclick="recordPlay('homerun')">Home run ⚡</button>
+        <button class="btn outcome-btn" onclick="recordPlay('walk')">Walk</button>
+        <button class="btn outcome-btn btn-danger" onclick="recordPlay('strikeout')">Strikeout</button>
+        <button class="btn outcome-btn btn-danger" onclick="recordPlay('groundout')">Ground out</button>
+        <button class="btn outcome-btn btn-danger" onclick="recordPlay('flyout')">Fly out</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="btn btn-small" onclick="advanceInning()">Next inning</button>
+      <button class="btn btn-small btn-danger" onclick="clearBases()">Clear bases</button>
+      <button class="btn btn-small" onclick="endGame()">End game</button>
+    </div>
+  </div>
+
+  <div id="summary-screen" class="screen">
+    <h1>⚾ Game Summary</h1>
+    <div class="card">
+      <h2>Final score</h2>
+      <div class="scoreboard">
+        <div class="team-score">
+          <div class="team-name" id="final-home-name">Home</div>
+          <div class="score" id="final-home-score">0</div>
+        </div>
+        <div class="inning-info">
+          <div class="inning-text">Final</div>
+        </div>
+        <div class="team-score">
+          <div class="team-name" id="final-away-name">Away</div>
+          <div class="score" id="final-away-score">0</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="summary-team-1-name">Home team stats</h2>
+      <div id="summary-team-1-stats"></div>
+    </div>
+    <div class="card">
+      <h2 id="summary-team-2-name">Away team stats</h2>
+      <div id="summary-team-2-stats"></div>
+    </div>
+    <button class="btn btn-primary" onclick="newGame()">New game</button>
+  </div>
+</div>
+
+<script>
+const gameState = {
+  homeTeam: { name: '', players: [], score: 0, currentBatter: 0 },
+  awayTeam: { name: '', players: [], score: 0, currentBatter: 0 },
+  inning: 1,
+  isTop: true,
+  outs: 0,
+  bases: [null, null, null],
+  currentTeam: 'away'
+};
+
+function showScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+}
+
+function addPlayer(team) {
+  const input = document.getElementById(`${team}-player-input`);
+  const name = input.value.trim();
+  if (!name) return;
+  
+  const teamData = team === 'home' ? gameState.homeTeam : gameState.awayTeam;
+  teamData.players.push({
+    name: name,
+    hits: 0,
+    atBats: 0,
+    runs: 0,
+    rbis: 0,
+    strikeouts: 0
+  });
+  
+  updateRosterDisplay(team);
+  input.value = '';
+}
+
+function updateRosterDisplay(team) {
+  const teamData = team === 'home' ? gameState.homeTeam : gameState.awayTeam;
+  const list = document.getElementById(`${team}-roster-list`);
+  list.innerHTML = teamData.players.map((p, i) => 
+    `<div class="roster-item">
+      <span>${i + 1}. ${p.name}</span>
+      <button class="btn-small btn-danger" onclick="removePlayer('${team}', ${i})">Remove</button>
+    </div>`
+  ).join('');
+}
+
+function removePlayer(team, index) {
+  const teamData = team === 'home' ? gameState.homeTeam : gameState.awayTeam;
+  teamData.players.splice(index, 1);
+  updateRosterDisplay(team);
+}
+
+function startGame() {
+  const homeName = document.getElementById('home-team-name').value.trim();
+  const awayName = document.getElementById('away-team-name').value.trim();
+  
+  if (!homeName || !awayName) {
+    alert('Please enter both team names');
+    return;
+  }
+  
+  if (gameState.homeTeam.players.length === 0 || gameState.awayTeam.players.length === 0) {
+    alert('Please add players to both teams');
+    return;
+  }
+  
+  gameState.homeTeam.name = homeName;
+  gameState.awayTeam.name = awayName;
+  
+  document.getElementById('home-name').textContent = homeName;
+  document.getElementById('away-name').textContent = awayName;
+  
+  showScreen('game-screen');
+  updateBatterList();
+  updateDisplay();
+}
+
+function updateBatterList() {
+  const team = gameState.isTop ? gameState.awayTeam : gameState.homeTeam;
+  const list = document.getElementById('batter-list');
+  
+  list.innerHTML = team.players.map((p, i) => {
+    const isCurrent = i === team.currentBatter;
+    return `<div class="player-item ${isCurrent ? 'current-batter' : ''}" onclick="selectBatter(${i})">
+      <span>${p.name}</span>
+      <span style="font-size: 12px; color: #6b7280;">${p.hits}/${p.atBats}</span>
+    </div>`;
+  }).join('');
+}
+
+function selectBatter(index) {
+  const team = gameState.isTop ? gameState.awayTeam : gameState.homeTeam;
+  team.currentBatter = index;
+  updateBatterList();
+}
+
+function recordPlay(type) {
+  const team = gameState.isTop ? gameState.awayTeam : gameState.homeTeam;
+  const batter = team.players[team.currentBatter];
+  
+  const isOut = ['strikeout', 'groundout', 'flyout'].includes(type);
+  const isHit = ['single', 'double', 'triple', 'homerun'].includes(type);
+  
+  if (isOut) {
+    gameState.outs++;
+    batter.atBats++;
+    if (type === 'strikeout') batter.strikeouts++;
+    
+    if (gameState.outs >= 3) {
+      advanceInning();
+    } else {
+      advanceToNextBatter();
+    }
+    updateDisplay();
+    return;
+  }
+  
+  if (type === 'walk') {
+    moveRunners(0, batter);
+    advanceToNextBatter();
+    updateDisplay();
+    return;
+  }
+  
+  if (isHit) {
+    batter.hits++;
+    batter.atBats++;
+    
+    const bases = { single: 1, double: 2, triple: 3, homerun: 4 }[type];
+    
+    if (type === 'homerun') {
+      celebrate('💥');
+    }
+    
+    moveRunners(bases, batter);
+    advanceToNextBatter();
+    updateDisplay();
+  }
+}
+
+function moveRunners(bases, batter) {
+  const newBases = [null, null, null];
+  let runsScored = 0;
+  let rbis = 0;
+  
+  // Calculate max bases any runner will travel for timing
+  let maxBasesToTravel = bases;
+  for (let i = 2; i >= 0; i--) {
+    if (gameState.bases[i]) {
+      const travelDistance = bases;
+      maxBasesToTravel = Math.max(maxBasesToTravel, travelDistance);
+    }
+  }
+  
+  // Animate batter running to base
+  if (bases > 0) {
+    animateRunner(0, Math.min(bases, 4), batter);
+  }
+  
+  // Animate existing runners
+  for (let i = 2; i >= 0; i--) {
+    if (gameState.bases[i]) {
+      const newPos = i + bases;
+      if (newPos >= 3) {
+        animateRunner(i + 1, 4, gameState.bases[i]);
+        runsScored++;
+        rbis++;
+        gameState.bases[i].runs++;
+      } else {
+        animateRunner(i + 1, newPos + 1, gameState.bases[i]);
+        newBases[newPos] = gameState.bases[i];
+      }
+    }
+  }
+  
+  if (bases > 0) {
+    if (bases >= 4) {
+      runsScored++;
+      batter.runs++;
+      batter.rbis += rbis;
+    } else {
+      newBases[bases - 1] = batter;
+      batter.rbis += rbis;
+    }
+  } else {
+    for (let i = 2; i >= 0; i--) {
+      if (newBases[i] === null) {
+        newBases[i] = batter;
+        break;
+      }
+    }
+  }
+  
+  // Delay update until animation completes (0.5s per base + 100ms buffer)
+  const animationTime = maxBasesToTravel * 500 + 100;
+  setTimeout(() => {
+    gameState.bases = newBases;
+    updateDisplay();
+  }, animationTime);
+  
+  const team = gameState.isTop ? gameState.awayTeam : gameState.homeTeam;
+  team.score += runsScored;
+  
+  if (runsScored > 0) {
+    setTimeout(() => celebrate(runsScored === 1 ? '⭐' : '🎉'), animationTime - 200);
+  }
+}
+
+function animateRunner(fromBase, toBase, player) {
+  const diamond = document.getElementById('diamond');
+  const runner = document.createElement('div');
+  runner.className = 'runner';
+  
+  // Don't show initials, just the baseball
+  runner.innerHTML = '';
+  
+  const positions = {
+    0: { top: 188, left: 106 },   // Home
+    1: { top: 106, left: 188 },   // First
+    2: { top: 12, left: 106 },    // Second
+    3: { top: 106, left: 12 },    // Third
+    4: { top: 188, left: 106 }    // Home (scoring)
+  };
+  
+  const start = positions[fromBase];
+  runner.style.top = start.top + 'px';
+  runner.style.left = start.left + 'px';
+  diamond.appendChild(runner);
+  
+  // Calculate path - always go base by base
+  const basePath = [];
+  for (let i = fromBase; i < toBase; i++) {
+    basePath.push(i + 1);
+  }
+  
+  // Animate through each base sequentially
+  let currentStep = 0;
+  const animateToNextBase = () => {
+    if (currentStep >= basePath.length) {
+      setTimeout(() => runner.remove(), 100);
+      return;
+    }
+    
+    const nextBase = basePath[currentStep];
+    const end = positions[nextBase];
+    
+    runner.style.transition = 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+    runner.style.top = end.top + 'px';
+    runner.style.left = end.left + 'px';
+    
+    currentStep++;
+    setTimeout(animateToNextBase, 500);
+  };
+  
+  setTimeout(animateToNextBase, 50);
+}
+
+function clearBases() {
+  gameState.bases = [null, null, null];
+  updateDisplay();
+}
+
+function advanceToNextBatter() {
+  const team = gameState.isTop ? gameState.awayTeam : gameState.homeTeam;
+  team.currentBatter = (team.currentBatter + 1) % team.players.length;
+}
+
+function advanceInning() {
+  if (gameState.isTop) {
+    gameState.isTop = false;
+  } else {
+    gameState.isTop = true;
+    gameState.inning++;
+  }
+  
+  gameState.outs = 0;
+  gameState.bases = [null, null, null];
+  
+  updateBatterList();
+  updateDisplay();
+}
+
+function updateDisplay() {
+  document.getElementById('home-score').textContent = gameState.homeTeam.score;
+  document.getElementById('away-score').textContent = gameState.awayTeam.score;
+  document.getElementById('inning-display').textContent = gameState.inning + (gameState.isTop ? '▲' : '▼');
+  
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById(`out-${i}`);
+    dot.classList.toggle('active', i <= gameState.outs);
+  }
+  
+  ['1', '2', '3'].forEach((num, i) => {
+    const base = document.getElementById(`base-${num}`);
+    if (gameState.bases[i]) {
+      base.classList.add('occupied');
+      const initials = gameState.bases[i].name.split(' ').map(n => n[0]).join('').substring(0, 2);
+      base.textContent = initials;
+    } else {
+      base.classList.remove('occupied');
+      base.textContent = '';
+    }
+  });
+  
+  updateBatterList();
+}
+
+function celebrate(emoji) {
+  const cel = document.createElement('div');
+  cel.className = 'celebration';
+  cel.textContent = emoji;
+  document.body.appendChild(cel);
+  setTimeout(() => cel.remove(), 600);
+}
+
+function endGame() {
+  if (!confirm('End the game and see summary?')) return;
+  
+  document.getElementById('final-home-name').textContent = gameState.homeTeam.name;
+  document.getElementById('final-away-name').textContent = gameState.awayTeam.name;
+  document.getElementById('final-home-score').textContent = gameState.homeTeam.score;
+  document.getElementById('final-away-score').textContent = gameState.awayTeam.score;
+  
+  document.getElementById('summary-team-1-name').textContent = gameState.homeTeam.name + ' stats';
+  document.getElementById('summary-team-2-name').textContent = gameState.awayTeam.name + ' stats';
+  
+  document.getElementById('summary-team-1-stats').innerHTML = generateTeamStats(gameState.homeTeam);
+  document.getElementById('summary-team-2-stats').innerHTML = generateTeamStats(gameState.awayTeam);
+  
+  showScreen('summary-screen');
+}
+
+function generateTeamStats(team) {
+  const totalHits = team.players.reduce((sum, p) => sum + p.hits, 0);
+  const totalRuns = team.players.reduce((sum, p) => sum + p.runs, 0);
+  const totalRBIs = team.players.reduce((sum, p) => sum + p.rbis, 0);
+  const totalKs = team.players.reduce((sum, p) => sum + p.strikeouts, 0);
+  
+  let html = `<div class="stat-grid">
+    <div class="stat-card"><div class="stat-label">Total hits</div><div class="stat-value">${totalHits}</div></div>
+    <div class="stat-card"><div class="stat-label">Total runs</div><div class="stat-value">${totalRuns}</div></div>
+    <div class="stat-card"><div class="stat-label">Total RBIs</div><div class="stat-value">${totalRBIs}</div></div>
+    <div class="stat-card"><div class="stat-label">Strikeouts</div><div class="stat-value">${totalKs}</div></div>
+  </div>`;
+  
+  html += '<h2 style="margin-top: 20px; font-size: 16px;">Player stats</h2>';
+  
+  team.players.forEach(p => {
+    const avg = p.atBats > 0 ? (p.hits / p.atBats).toFixed(3) : '.000';
+    html += `<div class="roster-item">
+      <div>
+        <strong>${p.name}</strong><br>
+        <span style="font-size: 12px; color: #6b7280;">
+          ${p.hits}/${p.atBats} (${avg}) • ${p.runs}R • ${p.rbis} RBI • ${p.strikeouts}K
+        </span>
+      </div>
+    </div>`;
+  });
+  
+  return html;
+}
+
+function newGame() {
+  if (!confirm('Start a new game? This will clear all data.')) return;
+  location.reload();
+}
+</script>
+</body>
+</html>
